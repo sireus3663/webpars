@@ -3,7 +3,7 @@ import os
 import sys
 from abc import ABC, abstractmethod
 
-from terminal.Config import Config
+from analyzers.models import Config
 
 
 def load_settings(): #массив параметров
@@ -12,8 +12,18 @@ def load_settings(): #массив параметров
     from terminal.settings.delay import Delay
     from terminal.settings.timeout import Timeout
     from terminal.settings.respect_robots import RespectRobots
+    from terminal.settings.active_scan import ActiveScan
+    from terminal.settings.subdomains import Subdomains
 
-    return [MaxPages(), MaxDepth(), Delay(), Timeout(), RespectRobots()]
+    return [
+        MaxPages(),
+        MaxDepth(),
+        Delay(),
+        Timeout(),
+        RespectRobots(),
+        ActiveScan(),
+        Subdomains(),
+    ]
 
 
 class Setting(ABC):

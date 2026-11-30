@@ -1,0 +1,100 @@
+class Analyzer: #шаблон анализёра
+    name = ""
+    stage = "page"
+    requires = ()
+    default_enabled = True
+
+    def __init__(self, params=None):
+        self.params = params or {}
+
+    def run(self, ctx):
+        raise NotImplementedError
+
+
+class Config: #параметры анализа
+    def __init__(self):
+        self.url = ""
+        self.max_pages = 50
+        self.max_depth = 2
+        self.delay = 500
+        self.timeout = 10
+        self.respect_robots = True
+        self.active = False
+        self.subdomains = False
+        self.out_dir = "reports"
+        self.user_agent = "webpars"
+        self.analyzers = {}
+
+    def __str__(self):
+        robots = "да" if self.respect_robots else "нет"
+        active = "да" if self.active else "нет"
+        subs = "да" if self.subdomains else "нет"
+        return (
+            f"URL: {self.url}\n"
+            f"Максимум страниц: {self.max_pages}\n"
+            f"Максимум глубины: {self.max_depth}\n"
+            f"Пауза между запросами, мс: {self.delay}\n"
+            f"Таймаут запроса, сек: {self.timeout}\n"
+            f"Уважать robots.txt: {robots}\n"
+            f"Активные сканеры: {active}\n"
+            f"Поддомены: {subs}"
+        )
+
+
+class Page: #скан страницы
+    def __init__(self, url, status=0, final_url="", headers=None, cookies=None,
+                 content="", is_binary=False, size=0, elapsed_ms=0, depth=0,
+                 redirect_chain=None):
+        self.url = url
+        self.status = status
+        self.final_url = final_url or url
+        self.headers = headers or {}
+        self.cookies = cookies or []
+        self.content = content
+        self.is_binary = is_binary
+        self.size = size
+        self.elapsed_ms = elapsed_ms
+        self.depth = depth
+        self.redirect_chain = redirect_chain or []
+        # self.tls = tls
+
+    @property
+    def content_type(self):
+        for key, value in self.headers.items():
+            if key.lower() == "content-type":
+                return value
+        return ""
+
+
+class CrawlResult: #результат обхода
+    def __init__(self):
+        self.pages = {}
+        self.assets = set()
+        self.graph = {}
+        self.broken = []
+    def __str__(self):
+        return (
+            f"pages {self.pages} ------------------------------\n"
+            f"assets {self.assets} ------------------------------------\n"
+            f"graph {self.graph} ---------------------------------\n"
+            f"broken {self.broken} -----------------------------------\n" 
+        )
+
+
+class SiteReport: #шаблон для создание репорта
+    def __init__(self, target):
+        self.target = target
+        self.started_at = None
+        self.duration_s = 0.0
+        self.results = {}
+        self.errors = {}
+        self.skipped = {}
+        self.artifacts = {}
+
+
+class Context: #контекст анализа: входные данные и общие результаты для анализаторов
+    def __init__(self, config, storage):
+        self.config = config
+        self.storage = storage
+        self.crawl = None
+        self.results = {}
