@@ -6,14 +6,12 @@ from abc import ABC, abstractmethod
 from analyzers.models import Config
 
 
-def load_settings(): #массив параметров
+def load_settings(): #массив параметров обхода
     from terminal.settings.max_pages import MaxPages
     from terminal.settings.max_depth import MaxDepth
     from terminal.settings.delay import Delay
     from terminal.settings.timeout import Timeout
     from terminal.settings.respect_robots import RespectRobots
-    from terminal.settings.active_scan import ActiveScan
-    from terminal.settings.subdomains import Subdomains
 
     return [
         MaxPages(),
@@ -21,8 +19,6 @@ def load_settings(): #массив параметров
         Delay(),
         Timeout(),
         RespectRobots(),
-        ActiveScan(),
-        Subdomains(),
     ]
 
 
@@ -153,6 +149,7 @@ class Terminal:
         config.url = self.url
         for setting in self.settings:
             setattr(config, setting.key, setting.value)
+        clear()
         return config
 
     def interactive(self):

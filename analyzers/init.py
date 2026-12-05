@@ -10,30 +10,33 @@ class Orchestrator:
         self.config = config
         self.storage = storage
         self.ctx = Context(config, self.storage)
-        self.report = None
+        #self.report = None
 
     def run(self):
-        report = SiteReport(self.config.url)
-        self.report = report
+        #report = SiteReport(self.config.url)
+        #self.report = report
         started = time.time()
-        report.started_at = datetime.fromtimestamp(started).isoformat(timespec="seconds")
+        #report.started_at = datetime.fromtimestamp(started).isoformat(timespec="seconds")
 
         root = self.storage.fetch(self.config.url, depth=0)
         if root is None:
-            report.errors["fetch"] = "не удалось загрузить корневую страницу"
-            report.duration_s = round(time.time() - started, 2)
-            return report
+            #report.errors["fetch"] = "не удалось загрузить корневую страницу"
+            #report.duration_s = round(time.time() - started, 2)
+            return None
 
         try:
             self.ctx.crawl = Crawler(self.storage, self.config).run()
         except Exception as exc:
             self.ctx.crawl = None
-            report.errors["crawl"] = f"{type(exc).__name__}: {exc}"
-            #потом тут будут запускаться анализаторы
+            #report.errors["crawl"] = f"{type(exc).__name__}: {exc}"
         return self.ctx.crawl
-  
-    def export_crawler(self, crawl):
+
+    def save_crawl(self):
         from report.builder import ReportBuilder
+
+        crawl = self.ctx.crawl
+        if crawl is None:
+            raise ValueError("нет результатов обхода для сохранения")
 
         endpoints = set(crawl.pages)
         for source, targets in crawl.graph.items():
@@ -48,6 +51,6 @@ class Orchestrator:
                 for item in crawl.broken
             ),
         }
-
-        return ReportBuilder(self.config).write(data)
+        ReportBuilder(self.config).save("crawl", data)
+        return True
     

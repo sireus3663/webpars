@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    {% include "header.html" %}
+
+    <p><a href="/crawler">← к дереву обхода</a></p>
+    <h1>{{ url }}</h1>
+
+    {% if kind == "ok" and page %}
+    <table>
+        <tr><th>Код ответа</th><td>{{ page.status }}</td></tr>
+        <tr><th>Итоговый URL</th><td>{{ page.final_url }}</td></tr>
+        <tr><th>Тип содержимого</th><td>{{ page.content_type or "—" }}</td></tr>
+        <tr><th>Размер</th><td>{{ page.size }} байт</td></tr>
+        <tr><th>Время</th><td>{{ page.elapsed_ms }} мс</td></tr>
+        <tr><th>Глубина</th><td>{{ page.depth }}</td></tr>
+    </table>
+
+    {% if page.redirect_chain %}
+    <h2>Редиректы</h2>
+    <ol>
+        {% for hop in page.redirect_chain %}<li>{{ hop }}</li>{% endfor %}
+    </ol>
+    {% endif %}
+
+    {% if page.is_binary %}
+    <h2>Ассет</h2>
+    <p>Бинарный ресурс — содержимое не отображается.</p>
+    {% elif source is not none %}
+    <h2>Исходный код{% if truncated %} (обрезано до {{ source|length }} символов){% endif %}</h2>
+    <pre>{{ source }}</pre>
+    {% else %}
+    <p>содержимое недоступно</p>
+    {% endif %}
+
+    {% if page.headers %}
+    <details>
+        <summary>Заголовки</summary>
+        <table>
+            {% for name, value in page.headers.items() %}
+            <tr><th>{{ name }}</th><td>{{ value }}</td></tr>
+            {% endfor %}
+        </table>
+    </details>
+    {% endif %}
+
+    {% if page.cookies %}
+    <details>
+        <summary>Cookies</summary>
+        <table>
+            {% for cookie in page.cookies %}
+            <tr><th>{{ cookie.name }}</th><td>{{ cookie.value }}</td></tr>
+            {% endfor %}
+        </table>
+    </details>
+    {% endif %}
+
+    {% elif kind == "broken" %}
+    <p>
+        Битая ссылка.
+        {% if broken_status %}Код ответа: {{ broken_status }}.{% endif %}
+        {% if broken_depth is not none %}Глубина: {{ broken_depth }}.{% endif %}
+    </p>
+    {% else %}
+    <p>Страница не скачивалась — найдена по ссылке, но не попала в обход.</p>
+    <form method="post" action="/crawler/load?url={{ url_href }}">
+        <button type="submit">Загрузить</button>
+    </form>
+    {% if error == "unknown" %}
+    <p>Неизвестный или недоступный адрес.</p>
+    {% elif error %}
+    <p>Не удалось загрузить страницу.</p>
+    {% endif %}
+    {% endif %}
+
+    <h2>Исходящие ссылки ({{ outgoing|length }})</h2>
+    {% if outgoing %}
+    <ul>
+        {% for item in outgoing %}
+        <li><a href="/crawler/page?url={{ item.href }}">{{ item.url }}</a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>нет</p>
+    {% endif %}
+
+    <h2>Входящие ссылки ({{ incoming|length }})</h2>
+    {% if incoming %}
+    <ul>
+        {% for item in incoming %}
+        <li><a href="/crawler/page?url={{ item.href }}">{{ item.url }}</a></li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>нет</p>
+    {% endif %}
+</body>
+</html>

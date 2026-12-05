@@ -7,6 +7,7 @@ class ReportBuilder:
     def __init__(self, config, root=None):
         self.config = config
         self.root = root or getattr(config, "out_dir", "reports")
+        self.folder = self.make_folder
 
     def make_folder(self):
         base = os.path.join(self.root, self.domain())
@@ -20,10 +21,8 @@ class ReportBuilder:
         os.makedirs(folder, exist_ok=True)
         return folder
 
-    def write(self, data, folder=None):
-        if folder is None:
-            folder = self.make_folder()
-        path = os.path.join(folder, "report.json")
+    def save(self, name, data):
+        path = os.path.join(self.folder, f"{name}.json")
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(data, handle, ensure_ascii=False, indent=2)
         return path

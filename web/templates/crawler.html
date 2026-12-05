@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    {% include "header.html" %}
+
+    <p>
+        всего: {{ summary.all }} ·
+        страниц: {{ summary.ok }} ·
+        найдено: {{ summary.found }} ·
+        битых: {{ summary.broken }} ·
+        ассетов: {{ summary.assets }}
+    </p>
+
+    {% macro kind_label(kind) %}{% if kind == "ok" %}страница{% elif kind == "broken" %}битая{% else %}найдена{% endif %}{% endmacro %}
+
+    {% macro render_node(node) %}
+    <li>
+        {% if node.children %}
+        <details>
+            <summary>{{ node.name }}/</summary>
+            <ul>
+                {% for item in node.urls %}
+                <li>
+                    <a href="/crawler/page?url={{ item.href }}">{{ node.name }}</a>
+                    <span>[{{ kind_label(item.kind) }}]</span>
+                </li>
+                {% endfor %}
+                {% for child in node.children %}
+                {{ render_node(child) }}
+                {% endfor %}
+            </ul>
+        </details>
+        {% else %}
+        {% for item in node.urls %}
+        <a href="/crawler/page?url={{ item.href }}">{{ node.name }}</a>
+        <span>[{{ kind_label(item.kind) }}]</span>
+        {% endfor %}
+        {% endif %}
+    </li>
+    {% endmacro %}
+
+    {% if tree.children or tree.urls %}
+    <ul>
+        {{ render_node(tree) }}
+    </ul>
+    {% else %}
+    <p>нет данных обхода</p>
+    {% endif %}
+</body>
+</html>
