@@ -50,6 +50,9 @@ class Crawler:
             if page.is_binary:
                 continue
 
+            if self.is_xml(page):
+                continue
+
             soup = BeautifulSoup(page.content, "html.parser")
             for link in self.links(soup):
                 if not link or link.startswith(SKIP_PREFIXES):
@@ -67,6 +70,14 @@ class Crawler:
 
         self.fix_graph(result, redirects)
         return result
+
+    @staticmethod
+    def is_xml(page): #xml/json нельзя разбирать html-парсером
+        content_type = page.content_type.lower()
+        if "xml" in content_type or "json" in content_type:
+            return True
+        content = page.content if isinstance(page.content, str) else ""
+        return content.lstrip().startswith("<?xml")
 
     def links(self, soup):
         for tag in soup.find_all("a", href=True):

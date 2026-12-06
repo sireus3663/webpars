@@ -1,4 +1,5 @@
 import time
+import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlparse, urldefrag
 from urllib.robotparser import RobotFileParser
 
@@ -72,7 +73,7 @@ class Storage:
         except Exception:
             self._robots = None
 
-    def sitemap_urls(self):
+    def sitemap_urls(self): #url страниц из sitemap, включая вложенные sitemapindex
         if self._sitemap_urls is not None:
             return self._sitemap_urls
         if not self._robots_loaded:
@@ -85,18 +86,68 @@ class Storage:
             if page and page.status == 200:
                 sitemaps.append(default_sitemap)
 
+        sitemaps = self._unique(sitemaps)
+        queue = list(sitemaps)
+        visited = set()
         urls = []
-        for sitemap in sitemaps[:20]:
+        seen_urls = set()
+
+        while queue and len(urls) < 2000 and len(visited) < 100:
+            sitemap = queue.pop(0)
+            if sitemap in visited:
+                continue
+            visited.add(sitemap)
+
             page = self.fetch(sitemap, check_robots=False)
-            if page and page.status == 200 and isinstance(page.content, str):
-                for part in page.content.split("<loc>")[1:]:
-                    loc, sep, _ = part.partition("</loc>")
-                    if sep and loc.strip():
-                        urls.append(loc.strip())
-            if len(urls) >= 2000:
-                break
+            if page is None or page.status != 200 or not isinstance(page.content, str):
+                continue
+
+            root = self._parse_xml(page.content)
+            if root is None:
+                continue
+
+            kind = root.tag.split("}")[-1]
+            locs = [
+                (element.text or "").strip()
+                for element in root.iter()
+                if element.tag.split("}")[-1] == "loc"
+                and (element.text or "").strip()
+            ]
+
+            if kind == "sitemapindex":
+                for loc in locs:
+                    if loc not in visited:
+                        queue.append(loc)
+            else:
+                for loc in locs:
+                    if loc not in seen_urls:
+                        seen_urls.add(loc)
+                        urls.append(loc)
+                    if len(urls) >= 2000:
+                        break
+
         self._sitemap_urls = urls[:2000]
         return self._sitemap_urls
+
+    @staticmethod
+    def _unique(items): #убрать повторы, сохранив порядок
+        result = []
+        seen = set()
+        for item in items:
+            if item not in seen:
+                seen.add(item)
+                result.append(item)
+        return result
+
+    @staticmethod
+    def _parse_xml(text):
+        try:
+            return ET.fromstring(text)
+        except ET.ParseError:
+            try:
+                return ET.fromstring(text.lstrip("\ufeff \r\n\t"))
+            except ET.ParseError:
+                return None
 
     def sleep(self):
         delay = self.config.delay / 1000.0
