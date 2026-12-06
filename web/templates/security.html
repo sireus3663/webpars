@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    {% include "header.html" %}
+
+    <h1>Безопасность</h1>
+
+    {% if not result %}
+    <p>Скан ещё не выполнен.</p>
+    {% else %}
+    {% set pct = (result.score * 100 / result.max_score) if result.max_score else 0 %}
+
+    <h2>Оценка: {{ result.score }} / {{ result.max_score }}</h2>
+    <div style="background: #eee; height: 24px; width: 480px; border-radius: 4px; overflow: hidden;">
+        <div style="background: #28a745; height: 24px; width: {{ pct }}%;"></div>
+    </div>
+
+    <h2>Из чего складывается оценка</h2>
+    <table style="border-collapse: collapse;">
+        <tr>
+            <th style="text-align: left; padding: 4px 12px 4px 0;">Заголовки</th>
+            <td>{{ result.header_score }} / {{ result.header_max }}</td>
+        </tr>
+        <tr>
+            <th style="text-align: left; padding: 4px 12px 4px 0;">Cookies</th>
+            <td>
+                {{ result.cookie_score }} / {{ result.cookie_max }}
+                {% if result.cookie_count == 0 %}
+                    (cookies не ставятся)
+                {% elif result.cookie_count == 1 %}
+                    (1 cookie)
+                {% else %}
+                    ({{ result.cookie_count }} cookies)
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    {% if result.cookie_checks %}
+    <ul>
+        {% for check in result.cookie_checks %}
+        <li>
+            {{ check.name }}: +{{ check.points }} —
+            {% if check.ok %}начислено{% else %}не начислено{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
+    <h2>Заголовки безопасности</h2>
+    <table style="border-collapse: collapse;">
+        {% for check in result.checks %}
+        <tr>
+            <td style="padding: 4px 12px 4px 0; white-space: nowrap;">{{ check.name }}</td>
+            <td style="padding: 4px 12px 4px 0; color: #666;">вес {{ check.weight }}</td>
+            <td style="width: 260px;">
+                <div style="background: #eee; height: 16px; width: 260px; border-radius: 3px; overflow: hidden;">
+                    {% if check.present %}
+                    <div style="background: #28a745; height: 16px; width: 100%;"></div>
+                    {% endif %}
+                </div>
+            </td>
+            <td style="padding-left: 12px;">
+                {% if check.present %}есть{% else %}нет{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if result.cookie_issues %}
+    <h2>Проблемы cookies</h2>
+    <ul>
+        {% for issue in result.cookie_issues %}<li>{{ issue }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/security/save" style="margin: 0;">
+            <button type="submit">сохранить данные безопасности</button>
+        </form>
+
+        {% if saved == "1" %}
+            <p style="margin: 0;">Файл сохранён.</p>
+        {% elif saved == "0" %}
+            <p style="margin: 0;">Не удалось сохранить.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</body>
+</html>

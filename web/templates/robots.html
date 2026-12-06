@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    {% include "header.html" %}
+
+    <h1>robots.txt</h1>
+
+    {% if not result %}
+    <p>Скан ещё не выполнен.</p>
+    {% else %}
+    <table>
+        <tr><th>URL</th><td>{{ result.robots_url }}</td></tr>
+        <tr><th>Найден</th><td>{% if result.robots_found %}да{% else %}нет{% endif %}</td></tr>
+        <tr><th>Длина</th><td>{{ result.robots_length }} символов</td></tr>
+    </table>
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/robots/save" style="margin: 0;">
+            <button type="submit">сохранить данные robots</button>
+        </form>
+
+        {% if saved == "1" %}
+            <p style="margin: 0;">Файл сохранён.</p>
+        {% elif saved == "0" %}
+            <p style="margin: 0;">Не удалось сохранить.</p>
+        {% endif %}
+    </div>
+
+    <h2>Содержимое robots.txt</h2>
+    {% if result.robots_text %}
+    <pre>{{ result.robots_text }}</pre>
+    {% else %}
+    <p>нет содержимого</p>
+    {% endif %}
+
+    <h2>Sitemap ({{ result.sitemap_urls|length }})</h2>
+    {% if result.sitemap_urls %}
+    <ul>
+        {% for url in result.sitemap_urls %}
+        <li>{{ url }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>нет</p>
+    {% endif %}
+
+    
+    {% endif %}
+</body>
+</html>

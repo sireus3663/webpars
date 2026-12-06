@@ -3,10 +3,12 @@ from fastapi.templating import Jinja2Templates
 import uvicorn
 import socket
 
-from web.routes import controls, crawler, fetch
+from web.routes import controls, crawler, fetch, robots, security
 
 NAV = {
     "fetch": {"label": "базовые данные", "url": "/fetch"},
+    "robots": {"label": "robots.txt", "url": "/robots"},
+    "security": {"label": "безопасность", "url": "/security"},
 }
 
 
@@ -36,6 +38,8 @@ class Server:
         self.app.include_router(controls.router)
         self.app.include_router(crawler.router)
         self.app.include_router(fetch.router)
+        self.app.include_router(robots.router)
+        self.app.include_router(security.router)
 
     def nav_items(self): #пункты меню для завершённых сканов
         items = []

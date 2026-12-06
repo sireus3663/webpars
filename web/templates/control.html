@@ -9,6 +9,7 @@
 
     <h1>Привет, {{ username }} ТУТ БУДУТ КНОПКИ ДЛЯ ЗАПУСКА АНАЛИЗАТОРОВ!</h1>
 
+    {% if message %}<p>{{ message }}</p>{% endif %}
 
     {% set scan = scans.get("fetch") %}
     <div style="display: flex; align-items: center; gap: 12px;">
@@ -25,6 +26,48 @@
                 выполняется…
             {% elif scan and scan.status == "failed" %}
                 ошибка — {{ scan.error }}
+            {% else %}
+                не запускался
+            {% endif %}
+        </p>
+    </div>
+
+    {% set scan_robots = scans.get("robots") %}
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/robots_scan" style="margin: 0;">
+            <button type="submit" {% if scan_robots and scan_robots.status in ("running", "done") %}disabled{% endif %}>
+                запустить скан robots.txt
+            </button>
+         </form>
+
+        <p style="margin: 0;">
+            {% if scan_robots and scan_robots.status == "done" %}
+                выполнено
+            {% elif scan_robots and scan_robots.status == "running" %}
+                выполняется…
+            {% elif scan_robots and scan_robots.status == "failed" %}
+                ошибка — {{ scan_robots.error }}
+            {% else %}
+                не запускался
+            {% endif %}
+        </p>
+    </div>
+
+    {% set scan_security = scans.get("security") %}
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/security_scan" style="margin: 0;">
+            <button type="submit" {% if scan_security and scan_security.status in ("running", "done") %}disabled{% endif %}>
+                запустить скан безопасности
+            </button>
+         </form>
+
+        <p style="margin: 0;">
+            {% if scan_security and scan_security.status == "done" %}
+                выполнено
+            {% elif scan_security and scan_security.status == "running" %}
+                выполняется…
+            {% elif scan_security and scan_security.status == "failed" %}
+                ошибка — {{ scan_security.error }}
             {% else %}
                 не запускался
             {% endif %}

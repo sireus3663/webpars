@@ -26,7 +26,7 @@ class FetchAnalyzer(Analyzer):
         if not data:
             raise ValueError("нет данных фетча для сохранения")
 
-        data = {
+        save = {
             "url": data.get("url", ""),
             "status": data.get("status", 0),
             "final_url": data.get("final_url", ""),
@@ -53,4 +53,4 @@ class FetchAnalyzer(Analyzer):
             "size": data.get("size", 0),
         }
 
-        return orchestrator.report_builder.save("fetch", data)
+        return orchestrator.report_builder.save("fetch", save)
