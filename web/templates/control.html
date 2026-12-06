@@ -6,7 +6,29 @@
 </head>
 <body>
     {% include "header.html" %}
-    
-    <h1>Привет, {{ username }}!</h1>
+
+    <h1>Привет, {{ username }} ТУТ БУДУТ КНОПКИ ДЛЯ ЗАПУСКА АНАЛИЗАТОРОВ!</h1>
+
+
+    {% set scan = scans.get("fetch") %}
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/fetch_scan" style="margin: 0;">
+            <button type="submit" {% if scan and scan.status in ("running", "done") %}disabled{% endif %}>
+                запустить скан базовых данных
+            </button>
+         </form>
+
+        <p style="margin: 0;">
+            {% if scan and scan.status == "done" %}
+                выполнено
+            {% elif scan and scan.status == "running" %}
+                выполняется…
+            {% elif scan and scan.status == "failed" %}
+                ошибка — {{ scan.error }}
+            {% else %}
+                не запускался
+            {% endif %}
+        </p>
+    </div>
 </body>
 </html>

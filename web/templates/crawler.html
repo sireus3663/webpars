@@ -15,6 +15,16 @@
         ассетов: {{ summary.assets }}
     </p>
 
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/crawler/save" style="margin: 0;">
+            <button type="submit">сохранить результат обхода</button>
+        </form>
+
+        {% if saved %}
+            <p style="margin: 0;">Файл скачен.</p>
+        {% endif %}
+    </div>
+
     {% macro kind_label(kind) %}{% if kind == "ok" %}страница{% elif kind == "broken" %}битая{% else %}найдена{% endif %}{% endmacro %}
 
     {% macro render_node(node) %}

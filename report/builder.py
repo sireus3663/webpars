@@ -7,7 +7,7 @@ class ReportBuilder:
     def __init__(self, config, root=None):
         self.config = config
         self.root = root or getattr(config, "out_dir", "reports")
-        self.folder = self.make_folder
+        self.folder = self.make_folder()
 
     def make_folder(self):
         base = os.path.join(self.root, self.domain())

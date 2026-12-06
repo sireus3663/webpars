@@ -19,6 +19,16 @@
         <tr><th>Время</th><td>{{ page.elapsed_ms }} мс</td></tr>
         <tr><th>Глубина</th><td>{{ page.depth }}</td></tr>
     </table>
+    
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/crawler/save_page?url={{ url_href }}">
+            <button type="submit">сохранить страницу</button>
+        </form>
+
+        {% if saved %}
+            <p style="margin: 0;">Файл скачен.</p>
+        {% endif %}
+    </div>
 
     {% if page.redirect_chain %}
     <h2>Редиректы</h2>

@@ -4,12 +4,15 @@ from datetime import datetime
 from analyzers.models import Analyzer, Context, SiteReport
 from analyzers.crawler import Crawler
 
+from report.builder import ReportBuilder
+
 
 class Orchestrator:
     def __init__(self, config, storage):
         self.config = config
         self.storage = storage
         self.ctx = Context(config, self.storage)
+        self.report_builder = ReportBuilder(self.config)
         #self.report = None
 
     def run(self):
@@ -32,7 +35,6 @@ class Orchestrator:
         return self.ctx.crawl
 
     def save_crawl(self):
-        from report.builder import ReportBuilder
 
         crawl = self.ctx.crawl
         if crawl is None:
@@ -51,6 +53,36 @@ class Orchestrator:
                 for item in crawl.broken
             ),
         }
-        ReportBuilder(self.config).save("crawl", data)
+        self.report_builder.save("crawl", data)
         return True
+    def save_page(self, url):
+        page = self.storage.fetch(url, depth=0)
+        if page is None:
+            return
+
+        raw = page.url.split("://", 1)[-1]
+        safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in raw)
+        safe = safe.strip("_")[:120] or "page"
+
+        ext = ".html"
+        if page.is_binary:
+            ext = ".bin"
+            last = page.final_url.split("?", 1)[0].split("#", 1)[0].rsplit("/", 1)[-1]
+            if "." in last:
+                candidate = "." + last.rsplit(".", 1)[-1]
+                if 1 < len(candidate) <= 6 and all(c.isalnum() for c in candidate[1:]):
+                    ext = candidate.lower()
+
+        name = "page_" + safe
+        if not safe.lower().endswith(ext):
+            name += ext
+        path = self.report_builder.folder + "/" + name
+
+        data = page.content
+        if page.is_binary:
+            with open(path, "wb") as handle:
+                handle.write(data if isinstance(data, bytes) else data.encode("utf-8"))
+        else:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(data if isinstance(data, str) else data.decode("utf-8", "replace"))
     

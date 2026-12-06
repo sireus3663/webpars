@@ -1,15 +1,49 @@
 from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
+
+from analyzers.modules.fetch import FetchAnalyzer
 
 router = APIRouter()
+
+SCAN_MESSAGES = {
+    "done": "Скан выполнен.",
+    "busy": "Этот скан уже запущен или выполнен.",
+    "failed": "Скан завершился с ошибкой.",
+}
+
 
 @router.get("/")
 def controls(request: Request): #контролс - это хом страница
     server = request.app.state.server
-    return server.templates.TemplateResponse(
-        request=request,
-        name="control.html",
-        context={
+    return server.render(
+        request,
+        "control.html",
+        {
             "title": "Мой сайт",
-            "username": "Разработчик"
-        }
+            "username": "Разработчик",
+            "message": message,
+        },
     )
+
+
+@router.post("/fetch_scan")
+def fetch_scan(request: Request): #запуск фетча
+    server = request.app.state.server
+    ctx = server.orchestrator.ctx
+    name = FetchAnalyzer.name
+
+    if not ctx.begin_scan(name):
+        return RedirectResponse("/?scan=busy", status_code=303)
+
+    try:
+        result = FetchAnalyzer().run(ctx)
+    except Exception as exc:
+        ctx.finish_scan(name, error=f"{type(exc).__name__}: {exc}")
+        return RedirectResponse("/?scan=failed", status_code=303)
+
+    if not result:
+        ctx.finish_scan(name, error="не удалось получить данные")
+        return RedirectResponse("/?scan=failed", status_code=303)
+
+    ctx.finish_scan(name, result=result)
+    return RedirectResponse("/?scan=done", status_code=303)

@@ -86,14 +86,15 @@ def crawler(request: Request):
     orchestrator = server.orchestrator
     crawl = orchestrator.ctx.crawl
     endpoints = collect_endpoints(crawl, orchestrator.storage)
-    return server.templates.TemplateResponse(
-        request=request,
-        name="crawler.html",
-        context={
+    return server.render(
+        request,
+        "crawler.html",
+        {
             "title": "краулер",
             "username": "краулер",
             "tree": build_tree(endpoints, orchestrator.storage.domain),
             "summary": summarize(endpoints, crawl),
+            "saved": request.query_params.get("saved", ""),
         },
     )
 
@@ -156,15 +157,16 @@ def page_detail(request: Request, url: str = ""):
         broken_status = page.status
         broken_depth = page.depth
 
-    return server.templates.TemplateResponse(
-        request=request,
-        name="crawler_page.html",
-        context={
+    return server.render(
+        request,
+        "crawler_page.html",
+        {
             "title": "краулер — " + url,
             "username": "краулер",
             "url": url,
             "url_href": quote(url, safe=""),
             "error": request.query_params.get("error", ""),
+            "saved": request.query_params.get("saved", ""),
             "kind": kind,
             "page": page,
             "broken_status": broken_status,
@@ -195,3 +197,21 @@ def load_page(request: Request, url: str = ""):
     return RedirectResponse(
         f"/crawler/page?url={quote(page.final_url, safe='')}", status_code=303
     )
+
+@router.post("/save_page")
+def save_page(request: Request, url: str = ""):
+    server = request.app.state.server
+    orchestrator = server.orchestrator
+    orchestrator.save_page(url)
+    return RedirectResponse(
+        f"/crawler/page?url={quote(url, safe='')}&saved=1", status_code=303
+    )
+
+
+@router.post("/save")
+def save_crawl(request: Request):
+    server = request.app.state.server
+    orchestrator = server.orchestrator
+    orchestrator.save_crawl()
+    return RedirectResponse("/crawler?saved=1", status_code=303)
+    

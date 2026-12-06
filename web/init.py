@@ -3,9 +3,13 @@ from fastapi.templating import Jinja2Templates
 import uvicorn
 import socket
 
-from web.routes import controls, crawler
+from web.routes import controls, crawler, fetch
 
-    
+NAV = {
+    "fetch": {"label": "базовые данные", "url": "/fetch"},
+}
+
+
 class Server:
     def __init__(self, orchestrator):
         self.orchestrator = orchestrator
@@ -31,8 +35,27 @@ class Server:
     def include_routers(self):
         self.app.include_router(controls.router)
         self.app.include_router(crawler.router)
+        self.app.include_router(fetch.router)
 
-        
+    def nav_items(self): #пункты меню для завершённых сканов
+        items = []
+        scans = self.orchestrator.ctx.scans
+        for name, meta in NAV.items():
+            record = scans.get(name)
+            if record is not None and record.status == "done":
+                items.append(meta)
+        return items
+
+    def render(self, request, name, context=None): #общий рендер с состоянием сканов
+        context = dict(context or {})
+        context.setdefault("scans", self.orchestrator.ctx.scans)
+        context.setdefault("nav_items", self.nav_items())
+        return self.templates.TemplateResponse(
+            request=request,
+            name=name,
+            context=context,
+        )
+
     def start(self):
         print(f"сервер запущен на {self.get_adres()}")
         try:

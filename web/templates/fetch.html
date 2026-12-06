@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+</head>
+<body>
+    {% include "header.html" %}
+
+    <h1>Базовые данные</h1>
+
+    {% if not result %}
+    <p>Скан ещё не выполнен.</p>
+    {% else %}
+    <table>
+        <tr><th>URL</th><td>{{ result.url }}</td></tr>
+        <tr><th>Код ответа</th><td>{{ result.status }}</td></tr>
+        <tr><th>Итоговый URL</th><td>{{ result.final_url }}</td></tr>
+        <tr><th>Время</th><td>{{ result.elapsed_ms }} мс</td></tr>
+        <tr><th>Размер</th><td>{{ result.size }} байт</td></tr>
+    </table>
+
+    {% if result.redirect_chain %}
+    <h2>Редиректы</h2>
+    <ol>
+        {% for hop in result.redirect_chain %}<li>{{ hop }}</li>{% endfor %}
+    </ol>
+    {% endif %}
+
+    {% if result.headers %}
+    <h2>Заголовки</h2>
+    <table>
+        {% for name, value in result.headers.items() %}
+        <tr><th>{{ name }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    {% if result.cookies %}
+    <h2>Cookies</h2>
+    <table>
+        {% for cookie in result.cookies %}
+        <tr><th>{{ cookie.name }}</th><td>{{ cookie.value }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <form method="post" action="/fetch/save" style="margin: 0;">
+            <button type="submit">сохранить базовые данные</button>
+        </form>
+
+        {% if saved == "1" %}
+            <p style="margin: 0;">Файл сохранён.</p>
+        {% elif saved == "0" %}
+            <p style="margin: 0;">Не удалось сохранить.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</body>
+</html>

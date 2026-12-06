@@ -1,3 +1,7 @@
+import threading
+import time
+
+
 class Analyzer: #шаблон анализёра
     name = ""
     stage = "page"
@@ -92,9 +96,59 @@ class SiteReport: #шаблон для создание репорта
         self.artifacts = {}
 
 
+class ScanRecord: #состояние одного скана
+    def __init__(self):
+        self.status = "idle"   # idle | running | done | failed
+        self.started_at = None
+        self.finished_at = None
+        self.duration_s = None
+        self.error = None
+
+
 class Context: #контекст анализа: входные данные и общие результаты для анализаторов
     def __init__(self, config, storage):
         self.config = config
         self.storage = storage
         self.crawl = None
         self.results = {}
+        self.scans = {}          # имя анализатора -> ScanRecord
+        self._scan_lock = threading.Lock()
+
+    def begin_scan(self, name): #начать скан; False если уже идёт или завершён
+        with self._scan_lock:
+            record = self.scans.get(name)
+            if record is not None and record.status in ("running", "done"):
+                return False
+            if record is None:
+                record = ScanRecord()
+                self.scans[name] = record
+            record.status = "running"
+            record.started_at = time.time()
+            record.finished_at = None
+            record.duration_s = None
+            record.error = None
+            return True
+
+    def finish_scan(self, name, result=None, error=None): #завершить скан
+        with self._scan_lock:
+            record = self.scans.get(name)
+            if record is None:
+                record = ScanRecord()
+                self.scans[name] = record
+            record.finished_at = time.time()
+            if record.started_at is not None:
+                record.duration_s = round(record.finished_at - record.started_at, 2)
+            if error is not None:
+                record.status = "failed"
+                record.error = str(error)
+            else:
+                record.status = "done"
+                record.error = None
+                if result is not None:
+                    self.results[name] = result
+
+    def scan_status(self, name): #status: idle | running | done | failed
+        record = self.scans.get(name)
+        if record is None:
+            return "idle"
+        return record.status

@@ -21,4 +21,7 @@
 <header class="top-header">
     <a href="/" class="nav-btn">панель управления</a>
     <a href="/crawler" class="nav-btn">краулер</a>
+    {% for item in nav_items %}
+    <a href="{{ item.url }}" class="nav-btn">{{ item.label }}</a>
+    {% endfor %}
 </header>
