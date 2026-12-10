@@ -24,6 +24,11 @@ class Storage:
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": config.user_agent})
 
+    def _log(self, message):
+        logger = self.config.logger
+        if logger is not None:
+            logger.log(message)
+
     def ping(self):
         try:
             self.session.get(self.config.url, timeout=self.config.timeout)
@@ -64,8 +69,10 @@ class Storage:
         page = self.fetch(robots_url, check_robots=False)
         if page is None or page.status != 200:
             self.robots_text = ""
+            self._log(f"robots: не найден ({robots_url})")
             return
         self.robots_text = page.content if isinstance(page.content, str) else ""
+        self._log(f"robots: загружен, {len(self.robots_text)} символов")
         parser = RobotFileParser()
         try:
             parser.parse(self.robots_text.splitlines())
@@ -87,6 +94,7 @@ class Storage:
                 sitemaps.append(default_sitemap)
 
         sitemaps = self._unique(sitemaps)
+        self._log(f"sitemap: источников={len(sitemaps)}")
         queue = list(sitemaps)
         visited = set()
         urls = []
@@ -97,6 +105,9 @@ class Storage:
             if sitemap in visited:
                 continue
             visited.add(sitemap)
+            self._log(
+                f"sitemap: загрузка {sitemap} (queue={len(queue)}, urls={len(urls)})"
+            )
 
             page = self.fetch(sitemap, check_robots=False)
             if page is None or page.status != 200 or not isinstance(page.content, str):
@@ -127,6 +138,7 @@ class Storage:
                         break
 
         self._sitemap_urls = urls[:2000]
+        self._log(f"sitemap: собрано {len(self._sitemap_urls)} url")
         return self._sitemap_urls
 
     @staticmethod
@@ -170,8 +182,12 @@ class Storage:
                 )
                 self._last_request = time.time()
                 return response
-            except requests.exceptions.RequestException:
+            except requests.exceptions.RequestException as exc:
                 self._last_request = time.time()
+                self._log(
+                    f"request: ошибка attempt={attempt + 1}/3 {url}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
                 if attempt == 2:
                     return None
                 time.sleep(0.5)
@@ -181,10 +197,13 @@ class Storage:
         url = self.normalize(url)
         cached = self.pages.get(url)
         if cached is not None:
+            self._log(f"fetch: cache hit {url}")
             return cached
 
+        self._log(f"fetch: запрос {url}")
         response = self.request(url, check_robots=check_robots, allow_redirects=allow_redirects)
         if response is None:
+            self._log(f"fetch: нет ответа для {url}")
             return None
 
         content_type = response.headers.get("Content-Type", "").lower()
@@ -213,6 +232,10 @@ class Storage:
         )
         self.pages[url] = page
         self.pages[page.final_url] = page
+        self._log(
+            f"fetch: status={page.status} final_url={page.final_url} "
+            f"size={page.size} url={url}"
+        )
         return page
 
     def fetch_bytes(self, url, check_robots=True):

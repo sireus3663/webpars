@@ -28,6 +28,7 @@ class Config: #параметры анализа
         self.out_dir = "reports"
         self.user_agent = "webpars"
         self.analyzers = {}
+        self.logger = None
 
     def __str__(self):
         robots = "да" if self.respect_robots else "нет"

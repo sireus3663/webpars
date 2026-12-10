@@ -61,10 +61,16 @@ class Server:
         )
 
     def start(self):
-        print(f"сервер запущен на {self.get_adres()}")
+        logger = self.orchestrator.config.logger
+        message = f"сервер запущен на {self.get_adres()}"
+        if logger is not None:
+            logger.log(message)
+        print(message)
         try:
             uvicorn.run(self.app, host="127.0.0.1", port=self.port)
         finally:
+            if logger is not None:
+                logger.log("сервер остановлен")
             print("сервер остановлен")
         
     def get_adres(self):

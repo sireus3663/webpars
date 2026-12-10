@@ -13,6 +13,12 @@ class Crawler:
         self.config = config
 
     def run(self):
+        logger = self.config.logger
+
+        def log(message):
+            if logger is not None:
+                logger.log(message)
+
         result = CrawlResult()
         start = self.storage.base_url
         queue = [(start, 0)]
@@ -25,16 +31,26 @@ class Crawler:
                 seen.add(url)
                 queue.append((url, 1))
 
+        log(f"crawl: старт, в очереди {len(queue)} url (sitemap + корень)")
+
+        warned = False
         while queue:
             if len(result.pages) >= self.config.max_pages:
+                log(f"crawl: достигнут лимит max_pages={self.config.max_pages}")
                 break
             url, depth = queue.pop(0)
+            log(
+                f"crawl: queue={len(queue)} seen={len(seen)} pages={len(result.pages)} "
+                f"url={url} depth={depth}"
+            )
             page = self.storage.fetch(url, depth=depth)
             if page is None:
+                log(f"crawl: не удалось получить {url}")
                 result.broken.append({"url": url, "depth": depth})
                 continue
 
             redirects[url] = page.final_url
+            log(f"crawl: получено status={page.status} final_url={page.final_url}")
 
             if page.status >= 400:
                 result.broken.append({
@@ -47,10 +63,19 @@ class Crawler:
             result.pages[page.final_url] = page
             result.graph.setdefault(page.final_url, set())
 
+            if not warned and len(seen) > self.config.max_pages * 5:
+                warned = True
+                log(
+                    f"crawl: подозрение на бесконечный обход — seen={len(seen)} "
+                    f"при max_pages={self.config.max_pages}, pages={len(result.pages)}"
+                )
+
             if page.is_binary:
+                log(f"crawl: пропуск binary {page.final_url}")
                 continue
 
             if self.is_xml(page):
+                log(f"crawl: пропуск xml/json {page.final_url}")
                 continue
 
             soup = BeautifulSoup(page.content, "html.parser")
@@ -69,6 +94,10 @@ class Crawler:
                 result.assets.add(asset)
 
         self.fix_graph(result, redirects)
+        log(
+            f"crawl: завершён pages={len(result.pages)} assets={len(result.assets)} "
+            f"broken={len(result.broken)} seen={len(seen)}"
+        )
         return result
 
     @staticmethod

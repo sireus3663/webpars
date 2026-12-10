@@ -16,22 +16,40 @@ class Orchestrator:
         #self.report = None
 
     def run(self):
+        logger = self.config.logger
+
+        def log(message):
+            if logger is not None:
+                logger.log(message)
+
         #report = SiteReport(self.config.url)
         #self.report = report
         started = time.time()
         #report.started_at = datetime.fromtimestamp(started).isoformat(timespec="seconds")
 
+        log(f"orchestrator: загрузка корневой страницы {self.config.url}")
         root = self.storage.fetch(self.config.url, depth=0)
         if root is None:
             #report.errors["fetch"] = "не удалось загрузить корневую страницу"
             #report.duration_s = round(time.time() - started, 2)
+            log("orchestrator: не удалось загрузить корневую страницу")
             return None
 
+        log(
+            f"orchestrator: старт обхода "
+            f"(max_pages={self.config.max_pages}, max_depth={self.config.max_depth})"
+        )
         try:
             self.ctx.crawl = Crawler(self.storage, self.config).run()
         except Exception as exc:
             self.ctx.crawl = None
+            log(f"orchestrator: обход завершился ошибкой {type(exc).__name__}: {exc}")
             #report.errors["crawl"] = f"{type(exc).__name__}: {exc}"
+        pages = len(self.ctx.crawl.pages) if self.ctx.crawl else 0
+        log(
+            f"orchestrator: обход готов, страниц={pages}, "
+            f"время={round(time.time() - started, 2)}с"
+        )
         return self.ctx.crawl
 
     def save_crawl(self):
